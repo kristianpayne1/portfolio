@@ -1,10 +1,30 @@
 // Shared with the compose page on the upload server, so both look the same.
 import "../feed-service/src/theme.css";
 import type { Metadata } from "next";
+import {
+    SITE_DESCRIPTION,
+    SITE_NAME,
+    openGraphDefaults,
+    twitterDefaults,
+} from "./site-metadata";
 
+// Defaults for every page. Post pages set their own title, description and
+// image. The image for pages without one comes from opengraph-image.tsx.
 export const metadata: Metadata = {
     metadataBase: new URL("https://kristianpayne.dev"),
-    title: "Kristian Payne",
+    title: SITE_NAME,
+    description: SITE_DESCRIPTION,
+    openGraph: {
+        ...openGraphDefaults,
+        type: "website",
+        title: SITE_NAME,
+        description: SITE_DESCRIPTION,
+    },
+    twitter: {
+        ...twitterDefaults,
+        title: SITE_NAME,
+        description: SITE_DESCRIPTION,
+    },
 };
 
 export default function RootLayout({

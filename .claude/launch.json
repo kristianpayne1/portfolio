@@ -4,8 +4,24 @@
         {
             "name": "site-live-feed",
             "runtimeExecutable": "npx",
-            "runtimeArgs": ["next", "dev", "-p", "3130"],
+            "runtimeArgs": [
+                "next",
+                "dev",
+                "-p",
+                "3130"
+            ],
             "port": 3130
+        },
+        {
+            "name": "site-built",
+            "runtimeExecutable": "npx",
+            "runtimeArgs": [
+                "next",
+                "start",
+                "-p",
+                "3131"
+            ],
+            "port": 3131
         }
     ]
 }
