@@ -1,11 +1,14 @@
-// The feed is personal: ask every crawler to stay out.
-export default function robots() {
+import type { MetadataRoute } from "next";
+
+// The site is public: let crawlers in and point them at the sitemap.
+export default function robots(): MetadataRoute.Robots {
     return {
         rules: [
             {
                 userAgent: "*",
-                disallow: "/",
+                allow: "/",
             },
         ],
+        sitemap: "https://kristianpayne.dev/sitemap.xml",
     };
 }
