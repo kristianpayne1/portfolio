@@ -13,6 +13,7 @@ import path from "node:path";
 import { config } from "./config.ts";
 import { insertEntry, type EntryType } from "./db.ts";
 import { outputExtension, processMedia } from "./media.ts";
+import { refreshSiteCache } from "./site-cache.ts";
 
 export type Job = {
     id: string;
@@ -94,6 +95,7 @@ async function runJob(job: Job): Promise<void> {
 
         const seconds = ((Date.now() - startedAt) / 1000).toFixed(1);
         console.log(`Published ${job.type} ${job.id} in ${seconds}s`);
+        await refreshSiteCache();
     } catch (error) {
         console.error(`Job ${job.id} failed:`, error);
 

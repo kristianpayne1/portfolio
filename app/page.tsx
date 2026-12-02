@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import EntryArticle, { type EntriesResponse } from "./components/entry";
+import EntryArticle from "./components/entry";
 import LoadMore from "./components/load-more";
-import { FEED_API_URL, fetchFromFeed } from "./feed-api";
+import { getVisiblePosts } from "./posts";
 import { SITE_NAME, openGraphDefaults, twitterDefaults } from "./site-metadata";
 
 // The feed: plain HTML styled by feed-service/src/theme.css. The server
@@ -29,18 +29,15 @@ export const metadata: Metadata = {
     },
 };
 
-// Rebuild the page in the background at most every 3 minutes.
+// Rebuild the page in the background at most every 3 minutes, or straight
+// away when the feed service reports a change (see app/api/revalidate).
 export const revalidate = 180;
 
 export default async function Home() {
-    const response = await fetchFromFeed(
-        `/entries?limit=${FIRST_PAGE_SIZE}`,
-        revalidate
-    );
-    if (!response?.ok) {
+    const firstPage = await getVisiblePosts(null, FIRST_PAGE_SIZE);
+    if (!firstPage) {
         return <p>The feed is unavailable right now.</p>;
     }
-    const firstPage: EntriesResponse = await response.json();
 
     if (firstPage.entries.length === 0) {
         return <p>Nothing posted yet.</p>;
@@ -52,7 +49,6 @@ export default async function Home() {
                 <EntryArticle key={entry.id} entry={entry} />
             ))}
             <LoadMore
-                apiUrl={FEED_API_URL}
                 // Older versions of the feed service do not send nextCursor.
                 firstCursor={firstPage.nextCursor ?? null}
             />

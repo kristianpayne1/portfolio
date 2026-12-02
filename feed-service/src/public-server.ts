@@ -3,14 +3,20 @@
 //
 // GET /entries?limit=20          public entries, newest first
 // GET /entries?before=<cursor>   the next (older) page, using nextCursor
-// GET /entries/<id>              one public post (for its own page)
+// GET /entries/<id>              one public post (for its own page),
+//                                410 if it was deleted, 404 if unknown
 // GET /media/<file>              processed media files
 // GET /health                    is the service up, and which version
 
 import Fastify from "fastify";
 import fastifyStatic from "@fastify/static";
 import { config } from "./config.ts";
-import { findPublicEntry, listPublicEntries, type Entry } from "./db.ts";
+import {
+    findPublicEntry,
+    isDeletedEntry,
+    listPublicEntries,
+    type Entry,
+} from "./db.ts";
 
 export async function buildPublicServer() {
     const app = Fastify({ logger: true });
@@ -55,6 +61,9 @@ export async function buildPublicServer() {
         async (request, reply) => {
             const entry = findPublicEntry(request.params.id);
             reply.header("Access-Control-Allow-Origin", "*");
+            if (!entry && isDeletedEntry(request.params.id)) {
+                return reply.code(410).send({ error: "Post deleted" });
+            }
             if (!entry) {
                 return reply.code(404).send({ error: "No such post" });
             }

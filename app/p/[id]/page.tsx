@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import EntryArticle, { type Entry } from "../../components/entry";
-import { FEED_API_URL, fetchFromFeed } from "../../feed-api";
+import { FEED_API_URL, getVisiblePost } from "../../posts";
 import {
     SITE_NAME,
     openGraphDefaults,
@@ -11,35 +11,24 @@ import {
 } from "../../site-metadata";
 
 // One post on its own page, at /p/<id>. The date of each post in the feed
-// links here. Private posts have no page (the feed service returns 404).
-
-// Built the first time it is visited, then rebuilt at most every 3 minutes.
-export const revalidate = 180;
+// links here. Private posts have no page (404). Deleted posts get a
+// "410 Gone" page from proxy.ts before this page is reached.
+//
+// Rendered on every visit (getVisiblePost is never cached), so a post that
+// is deleted or made private disappears at once.
 
 type Props = { params: Promise<{ id: string }> };
 
-// Returns the post, null if there is no such (public) post, or "offline"
-// if the feed service cannot be reached. Wrapped in `cache` so
-// generateMetadata and the page share one request.
-const getEntry = cache(async function getEntry(
-    id: string
-): Promise<Entry | null | "offline"> {
-    const response = await fetchFromFeed(
-        `/entries/${encodeURIComponent(id)}`,
-        revalidate
-    );
-    if (!response) return "offline";
-    if (response.status === 404) return null;
-    if (!response.ok) return "offline";
-    return response.json();
-});
+// Wrapped in `cache` so generateMetadata and the page share one request.
+const getPost = cache(getVisiblePost);
 
 // The browser tab shows the post's title, or the start of its text. Link
 // previews (Open Graph and Twitter cards) get the same title, a plain text
 // description and the post's first image.
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-    const entry = await getEntry((await params).id);
-    if (!entry || entry === "offline") return {};
+    const post = await getPost((await params).id);
+    if (post.status !== "visible") return {};
+    const entry = post.entry;
 
     const text = entry.title || firstLine(entry.caption);
     const title = text ? `${text} | ${SITE_NAME}` : SITE_NAME;
@@ -153,16 +142,18 @@ function firstLine(markdown: string | null): string {
 }
 
 export default async function PostPage({ params }: Props) {
-    const entry = await getEntry((await params).id);
+    const post = await getPost((await params).id);
 
-    if (entry === "offline") {
+    if (post.status === "offline") {
         return <p>The feed is unavailable right now.</p>;
     }
-    if (entry === null) notFound();
+    // A deleted post only gets here if proxy.ts could not reach the feed
+    // service a moment earlier. 404 is still better than showing it.
+    if (post.status !== "visible") notFound();
 
     return (
         <>
-            <EntryArticle entry={entry} />
+            <EntryArticle entry={post.entry} />
             <p>
                 <Link href="/">← All posts</Link>
             </p>

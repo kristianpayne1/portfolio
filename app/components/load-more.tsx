@@ -8,7 +8,8 @@
 // so new posts never cause duplicates or gaps.
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import EntryArticle, { type EntriesResponse, type Entry } from "./entry";
+import { loadOlderPosts } from "../actions";
+import EntryArticle, { type Entry } from "./entry";
 
 const PAGE_SIZE = 20;
 
@@ -18,10 +19,8 @@ const PRELOAD_DISTANCE = "2000px";
 type Status = "idle" | "loading" | "error";
 
 export default function LoadMore({
-    apiUrl,
     firstCursor,
 }: {
-    apiUrl: string;
     firstCursor: string | null; // from the page the server rendered
 }) {
     const [entries, setEntries] = useState<Entry[]>([]);
@@ -38,10 +37,8 @@ export default function LoadMore({
         loadingRef.current = true;
         setStatus("loading");
         try {
-            const url = `${apiUrl}/entries?limit=${PAGE_SIZE}&before=${encodeURIComponent(cursor)}`;
-            const response = await fetch(url);
-            if (!response.ok) throw new Error(`HTTP ${response.status}`);
-            const data: EntriesResponse = await response.json();
+            const data = await loadOlderPosts(cursor, PAGE_SIZE);
+            if (!data) throw new Error("The feed is unavailable");
 
             setEntries((current) => [...current, ...data.entries]);
             setCursor(data.nextCursor);
@@ -51,7 +48,7 @@ export default function LoadMore({
         } finally {
             loadingRef.current = false;
         }
-    }, [apiUrl, cursor]);
+    }, [cursor]);
 
     // Watch an invisible marker at the bottom of the feed. This re-runs after
     // every page (loadNextPage changes with the cursor), and a new observer

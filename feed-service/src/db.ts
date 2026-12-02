@@ -45,6 +45,16 @@ db.exec(`
     CREATE INDEX IF NOT EXISTS media_entry_id ON media (entry_id);
 `);
 
+// Public posts that were deleted. The post itself is gone, but its id is
+// kept so its page can answer "410 Gone" (deleted for good) instead of
+// "404 Not Found". Private posts were never public, so they are not listed.
+db.exec(`
+    CREATE TABLE IF NOT EXISTS deleted_entries (
+        id         TEXT PRIMARY KEY,
+        deleted_at TEXT NOT NULL
+    );
+`);
+
 // Migration: "title" was added after the first release.
 const columns = db.prepare("PRAGMA table_info(entries)").all() as {
     name: string;
@@ -62,9 +72,13 @@ const insertStatement = db.prepare(`
 // by page number, so a new post never shifts later pages (no duplicates or
 // gaps while someone is scrolling). Only one person posts, so two entries
 // never share the same millisecond.
+// The one rule for what visitors may see: entries that are not private.
+// Deleted entries have no row at all. Every public query uses this.
+const VISIBLE = "private = 0";
+
 const publicPageStatement = db.prepare(`
     SELECT * FROM entries
-    WHERE private = 0 AND created_at < ?
+    WHERE ${VISIBLE} AND created_at < ?
     ORDER BY created_at DESC
     LIMIT ?
 `);
@@ -76,7 +90,16 @@ const recentStatement = db.prepare(`
 `);
 
 const findStatement = db.prepare("SELECT * FROM entries WHERE id = ?");
+const findPublicStatement = db.prepare(
+    `SELECT * FROM entries WHERE id = ? AND ${VISIBLE}`
+);
 const deleteStatement = db.prepare("DELETE FROM entries WHERE id = ?");
+const recordDeletionStatement = db.prepare(
+    "INSERT OR IGNORE INTO deleted_entries (id, deleted_at) VALUES (?, ?)"
+);
+const findDeletionStatement = db.prepare(
+    "SELECT 1 FROM deleted_entries WHERE id = ?"
+);
 
 export function insertEntry(entry: Entry): void {
     insertStatement.run(
@@ -139,17 +162,29 @@ export function updateEntry(
 
 // One public entry, or null if it does not exist or is private.
 export function findPublicEntry(id: string): Entry | null {
-    const row = findStatement.get(id) as unknown as EntryRow | undefined;
-    if (!row || row.private === 1) return null;
-    return fromRow(row);
+    const row = findPublicStatement.get(id) as unknown as EntryRow | undefined;
+    return row ? fromRow(row) : null;
 }
 
-// Removes an entry and returns it, or null if it did not exist.
+// Removes an entry and returns it, or null if it did not exist. A public
+// entry is remembered as deleted (see deleted_entries).
 export function deleteEntry(id: string): Entry | null {
     const row = findStatement.get(id) as unknown as EntryRow | undefined;
     if (!row) return null;
     deleteStatement.run(id);
+    if (row.private === 0) recordDeletion(id);
     return fromRow(row);
+}
+
+// Remembers an id as a deleted public post. Also used by mark-deleted.ts
+// for posts deleted before deleted_entries existed.
+export function recordDeletion(id: string): void {
+    recordDeletionStatement.run(id, new Date().toISOString());
+}
+
+// Whether this id belonged to a public post that has been deleted.
+export function isDeletedEntry(id: string): boolean {
+    return findDeletionStatement.get(id) !== undefined;
 }
 
 // ---- Embedded media ----

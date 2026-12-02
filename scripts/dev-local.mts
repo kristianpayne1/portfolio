@@ -31,12 +31,14 @@ const feed = start("feed", "npm", ["run", "dev"], {
         SITE_URL: "http://localhost:3000",
         // Only reachable from this machine, not the rest of the network.
         UPLOAD_HOST: "127.0.0.1",
+        // Lets the feed tell the local site to refresh its cache.
+        REVALIDATE_TOKEN: "dev",
         PUBLIC_HOST: "127.0.0.1",
     },
 });
 
 const site = start("site", "npx", ["next", "dev"], {
-    env: { FEED_API_URL: "http://localhost:8080" },
+    env: { FEED_API_URL: "http://localhost:8080", REVALIDATE_TOKEN: "dev" },
 });
 
 console.log(`

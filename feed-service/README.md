@@ -147,8 +147,17 @@ docker compose up -d && sudo systemctl start feed-update.timer
 Check the feed and compose page still show your posts, then delete the old `data/` folder.
 
 **Deleting a post:** use the Delete button on the compose page. It removes the entry and
-all of its files, including media embedded in the text. Cloudflare may still have a cached copy of the media file, so for anything
-sensitive also purge its URL in Cloudflare (Caching > Configuration > Custom Purge).
+all of its files, including media embedded in the text. A public post's id is kept in
+`deleted_entries`, so its page answers `410 Gone` and search engines drop it. If
+`REVALIDATE_TOKEN` is set, the site drops its cached feed and sitemap straight away.
+Media files are served with a one year cache, so Cloudflare may still have a copy: purge
+its URL in Cloudflare (Caching > Configuration > Custom Purge).
+
+Posts deleted before `deleted_entries` existed answer `404`. To mark them as deleted:
+
+```bash
+docker compose exec feed node src/mark-deleted.ts <id> <id> ...
+```
 
 ## Automatic updates
 
@@ -234,6 +243,7 @@ Set in `docker-compose.yml` (secrets in `.env`):
 | Variable        | Default                           | Meaning                                    |
 | --------------- | --------------------------------- | ------------------------------------------ |
 | `UPLOAD_TOKEN`  | required                          | Bearer token for `/upload`                 |
+| `REVALIDATE_TOKEN` | optional                       | Shared with the site (Vercel). Lets the feed refresh the site's cache after a change (`.env`) |
 | `FEED_DATA_DIR` | `./data`                          | Host folder for the database and media (`.env`) |
 | `TUNNEL_TOKEN`  | required (cloudflared)            | Cloudflare Tunnel token                    |
 | `PUBLIC_URL`    | `https://media.kristianpayne.dev` | Used to build `media_url` in `/entries`    |
@@ -339,7 +349,7 @@ this for endless scrolling, straight from the browser, so the response allows an
 `limit` is capped at 50.
 
 **`GET /entries/<id>`** (port 8080, public): one post, in the same shape as an item in
-`entries`. `404` if it does not exist or is private. The site uses it for each post's own
+`entries`. `404` if it does not exist or is private, `410` if it was a public post that was deleted. The site uses it for each post's own
 page at `kristianpayne.dev/p/<id>`. `type` is `video`, `image`, `audio` or `text` (`media_url` is `null` for text). `title` and `caption` can each be `null`.
 
 **`GET /media/<file>`**: processed files, cached for a year (file names never change).

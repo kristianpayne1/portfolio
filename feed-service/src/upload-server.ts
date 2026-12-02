@@ -38,6 +38,7 @@ import {
     syncEmbeddedMedia,
 } from "./embedded-media.ts";
 import { enqueueJob, runInQueue } from "./jobs.ts";
+import { refreshSiteCache } from "./site-cache.ts";
 import { detectMediaType, outputExtension, processMedia } from "./media.ts";
 
 // "__SITE_URL__" in the page is replaced with the feed website's address.
@@ -124,6 +125,7 @@ export async function buildUploadServer() {
 
             updateEntry(entry.id, { title, caption, private: isPrivate });
             await syncEmbeddedMedia(caption, entry.id, isPrivate);
+            await refreshSiteCache();
             return { id: entry.id, message: "Saved" };
         }
     );
@@ -143,6 +145,7 @@ export async function buildUploadServer() {
                 removeFile(path.join(folder, entry.media_path));
             }
             await deleteEmbeddedMedia(entry.id);
+            await refreshSiteCache();
             return { deleted: entry.id };
         }
     );
@@ -226,6 +229,7 @@ async function handleUpload(request: FastifyRequest, reply: FastifyReply) {
             caption,
             private: isPrivate,
         });
+        await refreshSiteCache();
         return reply.code(201).send({
             id,
             type: "text",

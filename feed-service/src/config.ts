@@ -44,6 +44,11 @@ export const config = {
         ""
     ),
 
+    // Shared secret for telling the website to refresh its cache (see
+    // site-cache.ts). Optional: without it the site refreshes on its own
+    // within a few minutes.
+    revalidateToken: process.env.REVALIDATE_TOKEN ?? "",
+
     maxUploadBytes: Number(process.env.MAX_UPLOAD_MB ?? 1024) * 1024 * 1024,
     maxTitleLength: 200,
     maxCaptionLength: 20_000, // room for longer Markdown posts

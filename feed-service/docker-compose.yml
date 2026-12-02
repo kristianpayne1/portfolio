@@ -22,6 +22,9 @@ services:
         environment:
             # Secrets come from the .env file next to this one.
             UPLOAD_TOKEN: ${UPLOAD_TOKEN}
+            # Optional. Lets the feed tell the website to refresh its cache
+            # when a post changes. Same value as REVALIDATE_TOKEN on Vercel.
+            REVALIDATE_TOKEN: ${REVALIDATE_TOKEN:-}
             DATA_DIR: /data
             PUBLIC_URL: https://media.kristianpayne.dev
             MAX_UPLOAD_MB: 1024
