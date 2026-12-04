@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const entry = post.entry;
 
     const text = entry.title || firstLine(entry.caption);
-    const title = text ? `${text} | ${SITE_NAME}` : SITE_NAME;
+    const title = text ? `${SITE_NAME} | ${text}` : SITE_NAME;
     const description = describe(entry);
     const url = `/p/${entry.id}`;
     // A page that sets `openGraph` does not inherit the layout's default
