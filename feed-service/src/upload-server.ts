@@ -2,6 +2,7 @@
 //
 // GET    /                  the compose page (plain HTML, see compose.html)
 // GET    /theme.css         the stylesheet shared with the feed
+// GET    /marked.js         the Markdown library the compose page previews with
 // POST   /upload            create a post (multipart/form-data):
 //   file     optional  a video, photo or audio file
 //   title    optional  short heading for longer posts
@@ -11,6 +12,8 @@
 // POST   /api/media         add a file to embed in a post's Markdown
 //                           (multipart "file"). Waits until it is processed,
 //                           then returns the Markdown to insert.
+// GET    /api/media/:file   an embedded file (draft, public or private), so
+//                           the compose page can preview a post before posting
 // GET    /api/entries       recent posts, including private ones
 // PATCH  /api/entries/:id   edit a post's title, text or privacy (JSON body)
 // DELETE /api/entries/:id   delete a post and all of its media
@@ -46,6 +49,19 @@ const composePage = fs
     .readFileSync(new URL("./compose.html", import.meta.url), "utf8")
     .replaceAll("__SITE_URL__", config.siteUrl);
 const theme = fs.readFileSync(new URL("./theme.css", import.meta.url), "utf8");
+// The browser build of marked, from node_modules.
+const markedScript = fs.readFileSync(
+    new URL(import.meta.resolve("marked")),
+    "utf8"
+);
+
+// "<12 character id>.<ext>", the only file names embedded media can have.
+const MEDIA_FILE_NAME = /^[A-Za-z0-9_-]{12}\.(?:webp|mp4|m4a)$/;
+const mediaTypes: Record<string, string> = {
+    webp: "image/webp",
+    mp4: "video/mp4",
+    m4a: "audio/mp4",
+};
 
 export async function buildUploadServer() {
     const app = Fastify({ logger: true });
@@ -66,10 +82,41 @@ export async function buildUploadServer() {
     app.get("/theme.css", async (_request, reply) => {
         return reply.type("text/css").send(theme);
     });
+    app.get("/marked.js", async (_request, reply) => {
+        return reply.type("text/javascript").send(markedScript);
+    });
 
     app.post("/upload", { onRequest: requireToken }, handleUpload);
 
     app.post("/api/media", { onRequest: requireToken }, handleMediaUpload);
+
+    // Looks in drafts first (media just added), then the public and private
+    // folders (media in a post being edited).
+    app.get<{ Params: { file: string } }>(
+        "/api/media/:file",
+        { onRequest: requireToken },
+        async (request, reply) => {
+            const fileName = request.params.file;
+            if (!MEDIA_FILE_NAME.test(fileName)) {
+                return reply.code(404).send({ error: "No such file" });
+            }
+            const folders = [
+                config.paths.draftMedia,
+                config.paths.publicMedia,
+                config.paths.privateMedia,
+            ];
+            for (const folder of folders) {
+                const filePath = path.join(folder, fileName);
+                if (fs.existsSync(filePath)) {
+                    const extension = fileName.split(".").pop() ?? "";
+                    return reply
+                        .type(mediaTypes[extension])
+                        .send(fs.createReadStream(filePath));
+                }
+            }
+            return reply.code(404).send({ error: "No such file" });
+        }
+    );
 
     app.get("/api/entries", { onRequest: requireToken }, async () => {
         return { entries: listRecentEntries(50) };

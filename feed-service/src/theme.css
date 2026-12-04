@@ -209,6 +209,19 @@ input[type="checkbox"] {
     accent-color: var(--link);
 }
 
+/* The main action on a form (Post, Save): light on dark, so it stands out
+   from the outlined buttons beside it. */
+button.primary {
+    color: var(--background);
+    background: var(--heading);
+    border-color: var(--heading);
+}
+
+button.primary:hover {
+    background: #ffffff;
+    border-color: #ffffff;
+}
+
 button:disabled {
     opacity: 0.5;
     cursor: default;

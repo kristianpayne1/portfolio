@@ -87,11 +87,14 @@
             button.delete:hover {
                 text-decoration: underline;
             }
-            #editing {
-                margin: 0 0 12px;
-            }
             textarea.dragging {
                 border-color: var(--link);
+            }
+            /* The post as it will look on the feed. About as tall as the
+               text box, so the buttons below do not jump. */
+            #preview {
+                min-height: 12em;
+                padding: 0;
             }
             [hidden] {
                 display: none !important;
@@ -104,16 +107,13 @@
             <form id="token-form" hidden>
                 <label for="token">Upload token</label>
                 <input id="token" type="password" autocomplete="off" required />
-                <div class="row"><button type="submit">Save</button></div>
+                <div class="row">
+                    <button type="submit" class="primary">Save</button>
+                </div>
                 <p class="muted">Saved in this browser only.</p>
             </form>
 
             <div id="app" hidden>
-                <!-- Shown while an existing post is loaded into the form. -->
-                <p id="editing" class="muted" hidden>
-                    Editing <span id="editing-what"></span>.
-                    <a href="#" id="cancel-edit">Cancel</a>
-                </p>
                 <form id="post-form">
                     <input
                         name="title"
@@ -125,7 +125,9 @@
                         name="caption"
                         placeholder="Write something."
                     ></textarea>
-                    <div class="row">
+                    <!-- Replaces the title and text boxes while previewing. -->
+                    <article id="preview" hidden></article>
+                    <div class="row" id="media-row">
                         <button type="button" id="add-media">Add media</button>
                         <!-- Hidden; opened by the Add media button. -->
                         <input
@@ -145,8 +147,24 @@
                             />
                             Private</label
                         >
-                        <button type="submit" title="Post (⌘ + Enter)">
+                        <button
+                            type="button"
+                            id="preview-toggle"
+                            title="Preview (⌘ + P)"
+                        >
+                            Preview
+                        </button>
+                        <button
+                            type="submit"
+                            class="primary"
+                            title="Post (⌘ + Enter)"
+                        >
                             Post
+                        </button>
+                        <!-- Shown while an existing post is loaded into the
+                             form. Puts the form back to a new, empty post. -->
+                        <button type="button" id="cancel-edit" hidden>
+                            Cancel
                         </button>
                     </div>
                     <p id="status" class="muted"></p>
@@ -276,9 +294,7 @@
                 const edit = document.createElement("button");
                 edit.className = "edit";
                 edit.textContent = "Edit";
-                edit.addEventListener("click", () =>
-                    startEditing(entry, date.textContent)
-                );
+                edit.addEventListener("click", () => startEditing(entry));
 
                 item.append(date, text, edit, remove);
                 return item;
@@ -446,6 +462,7 @@
                     if (error) uploadErrors.push(error);
                     pendingUploads -= 1;
                     refreshPostButton();
+                    if (previewing) renderPreview();
                     if (pendingUploads === 0) {
                         statusText.textContent = uploadErrors.join("; ");
                         uploadErrors = [];
@@ -511,16 +528,17 @@
             // saving keeps the post's date and place in the feed.
 
             let editingId = null;
-            const editingBanner = document.getElementById("editing");
+            let editingEntry = null;
+            const cancelButton = document.getElementById("cancel-edit");
 
-            function startEditing(entry, dateText) {
+            function startEditing(entry) {
+                stopPreview();
                 editingId = entry.id;
+                editingEntry = entry;
                 postForm.elements.title.value = entry.title ?? "";
                 textarea.value = entry.caption ?? "";
                 postForm.elements.private.checked = entry.private;
-                document.getElementById("editing-what").textContent =
-                    `the post from ${dateText}`;
-                editingBanner.hidden = false;
+                cancelButton.hidden = false;
                 postButton.textContent = "Save";
                 statusText.textContent = "";
                 window.scrollTo({ top: 0 });
@@ -528,18 +546,15 @@
             }
 
             function stopEditing() {
+                stopPreview();
                 editingId = null;
-                editingBanner.hidden = true;
+                editingEntry = null;
+                cancelButton.hidden = true;
                 postButton.textContent = "Post";
                 postForm.reset();
             }
 
-            document
-                .getElementById("cancel-edit")
-                .addEventListener("click", (event) => {
-                    event.preventDefault();
-                    stopEditing();
-                });
+            cancelButton.addEventListener("click", stopEditing);
 
             // Saving an edit sends JSON to PATCH /api/entries/<id>; a new
             // post sends the form to POST /upload.
@@ -580,7 +595,10 @@
                     }
                     statusText.textContent = body.message;
                     if (editingId) stopEditing();
-                    else postForm.reset();
+                    else {
+                        stopPreview();
+                        postForm.reset();
+                    }
                     loadRecent();
                 } catch {
                     statusText.textContent = "Could not reach the server";
@@ -588,6 +606,250 @@
                     postButton.disabled = pendingUploads > 0;
                 }
             });
+
+            // ---- Preview ----
+            //
+            // Shows the post the way the feed will: same stylesheet, same
+            // Markdown options (GFM, single newlines as line breaks), raw
+            // HTML shown as text, and media embeds as video, audio or image
+            // by file extension. See app/components/post-body.tsx.
+
+            const previewToggle = document.getElementById("preview-toggle");
+            const preview = document.getElementById("preview");
+            const titleInput = postForm.elements.title;
+            const mediaRow = document.getElementById("media-row");
+            let previewing = false;
+
+            previewToggle.addEventListener("click", () =>
+                previewing ? stopPreview() : startPreview()
+            );
+
+            // Command + P (Ctrl + P) toggles the preview instead of printing.
+            document.addEventListener("keydown", (event) => {
+                if (
+                    event.key.toLowerCase() !== "p" ||
+                    !(event.metaKey || event.ctrlKey) ||
+                    app.hidden
+                ) {
+                    return;
+                }
+                event.preventDefault();
+                previewToggle.click();
+            });
+
+            function startPreview() {
+                previewing = true;
+                titleInput.hidden = true;
+                textarea.hidden = true;
+                mediaRow.hidden = true;
+                preview.hidden = false;
+                previewToggle.textContent = "Edit";
+                renderPreview();
+            }
+
+            function stopPreview() {
+                if (!previewing) return;
+                previewing = false;
+                preview.hidden = true;
+                preview.replaceChildren();
+                titleInput.hidden = false;
+                textarea.hidden = false;
+                mediaRow.hidden = false;
+                previewToggle.textContent = "Preview";
+                textarea.focus();
+            }
+
+            // The library loads the first time the preview is opened.
+            let markdownParser = null;
+            function getMarkdownParser() {
+                markdownParser ??= import("/marked.js").then(
+                    ({ Marked }) =>
+                        new Marked({
+                            gfm: true,
+                            breaks: true,
+                            renderer: previewRenderer,
+                        })
+                );
+                return markdownParser;
+            }
+
+            function escapeHtml(text) {
+                return String(text).replace(
+                    /[&<>"']/g,
+                    (character) => `&#${character.charCodeAt(0)};`
+                );
+            }
+
+            // Like the feed, only allow web, mail and relative links, so
+            // something like "javascript:" never becomes a working link.
+            function safeUrl(url) {
+                const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(url ?? "");
+                if (!scheme) return url ?? "";
+                return ["http", "https", "mailto"].includes(
+                    scheme[1].toLowerCase()
+                )
+                    ? url
+                    : null;
+            }
+
+            const previewRenderer = {
+                // Raw HTML in a post shows as text, as on the feed.
+                html({ text }) {
+                    return escapeHtml(text);
+                },
+                link({ href, tokens }) {
+                    const text = this.parser.parseInline(tokens);
+                    const url = safeUrl(href);
+                    if (url === null) return text;
+                    return `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${text}</a>`;
+                },
+                image({ href, text }) {
+                    const caption = text
+                        ? `<span class="caption">${escapeHtml(text)}</span>`
+                        : "";
+                    // A file still uploading has no address yet.
+                    if (!href) {
+                        return `<span class="embed">${caption}</span>`;
+                    }
+                    const url = safeUrl(href);
+                    if (url === null) return escapeHtml(text);
+                    // Embedded files load through the token-protected API
+                    // (see loadPreviewMedia), so the address goes in data-src.
+                    const source = href.startsWith("media/")
+                        ? `data-src="${escapeHtml(href.slice(6))}"`
+                        : `src="${escapeHtml(url)}"`;
+                    const extension = href.split(".").pop().toLowerCase();
+                    let media;
+                    if (["mp4", "mov", "webm"].includes(extension)) {
+                        media = `<video ${source} muted loop playsinline controls preload="metadata"></video>`;
+                    } else if (["m4a", "mp3", "aac"].includes(extension)) {
+                        media = `<audio ${source} controls preload="metadata"></audio>`;
+                    } else {
+                        media = `<img ${source} alt="${escapeHtml(text)}" />`;
+                    }
+                    return `<span class="embed">${media}${caption}</span>`;
+                },
+            };
+
+            // Fetched once per file with the token, then kept for later
+            // previews of the same post.
+            const previewMedia = new Map();
+            function loadPreviewMedia(fileName) {
+                if (!previewMedia.has(fileName)) {
+                    const loading = fetch(`/api/media/${fileName}`, {
+                        headers: { Authorization: `Bearer ${getToken()}` },
+                    })
+                        .then((response) => {
+                            if (!response.ok) throw new Error("Not found");
+                            return response.blob();
+                        })
+                        .then((blob) => URL.createObjectURL(blob));
+                    // A failed load can be tried again next time.
+                    loading.catch(() => previewMedia.delete(fileName));
+                    previewMedia.set(fileName, loading);
+                }
+                return previewMedia.get(fileName);
+            }
+
+            function formatPostDate(isoDate) {
+                return new Date(isoDate).toLocaleString("en-GB", {
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                    timeZone: "Europe/London",
+                });
+            }
+
+            // Renders can overlap (the library loads once, uploads finish
+            // while previewing), so only the newest one is shown.
+            let previewRender = 0;
+            async function renderPreview() {
+                const render = ++previewRender;
+                const parser = await getMarkdownParser();
+                if (render !== previewRender || !previewing) return;
+
+                const date = document.createElement("time");
+                const createdAt =
+                    editingEntry?.created_at ?? new Date().toISOString();
+                date.dateTime = createdAt;
+                date.textContent = formatPostDate(createdAt);
+                const parts = [date];
+
+                // As on the feed, a published public post's date links to
+                // its own page.
+                if (editingEntry && !editingEntry.private) {
+                    const permalink = document.createElement("a");
+                    permalink.className = "permalink";
+                    permalink.href = `__SITE_URL__/p/${editingEntry.id}`;
+                    permalink.target = "_blank";
+                    permalink.append(date);
+                    parts[0] = permalink;
+                }
+
+                const title = titleInput.value.trim();
+                if (title) {
+                    const heading = document.createElement("h2");
+                    heading.textContent = title;
+                    parts.push(heading);
+                }
+
+                // A post from the Shortcut has its file attached rather than
+                // embedded; the feed shows it between the title and the text.
+                if (editingEntry?.media_path) {
+                    const tag = {
+                        video: "video",
+                        image: "img",
+                        audio: "audio",
+                    }[editingEntry.type];
+                    if (tag) {
+                        const media = document.createElement(tag);
+                        media.dataset.src = editingEntry.media_path;
+                        if (tag !== "img") media.controls = true;
+                        if (tag === "video") {
+                            media.muted = true;
+                            media.loop = true;
+                            media.playsInline = true;
+                        }
+                        parts.push(media);
+                    }
+                }
+
+                const body = document.createElement("div");
+                // Safe: raw HTML is escaped by the renderer above.
+                body.innerHTML = parser.parse(textarea.value.trim());
+                parts.push(body);
+
+                if (
+                    !title &&
+                    !textarea.value.trim() &&
+                    !editingEntry?.media_path
+                ) {
+                    const empty = document.createElement("p");
+                    empty.className = "muted";
+                    empty.textContent = "Nothing to preview yet.";
+                    parts.push(empty);
+                }
+
+                preview.replaceChildren(...parts);
+
+                for (const element of preview.querySelectorAll("[data-src]")) {
+                    loadPreviewMedia(element.dataset.src)
+                        .then((url) => {
+                            // Same first-frame trick as the feed for iOS.
+                            element.src =
+                                element.tagName === "VIDEO"
+                                    ? `${url}#t=0.001`
+                                    : url;
+                        })
+                        .catch(() => {
+                            element.replaceWith(
+                                Object.assign(document.createElement("span"), {
+                                    className: "muted",
+                                    textContent: "(media not found)",
+                                })
+                            );
+                        });
+                }
+            }
 
             if (getToken()) showApp();
             else showTokenForm();
