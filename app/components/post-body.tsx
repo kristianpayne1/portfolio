@@ -1,6 +1,8 @@
-import Markdown, { type Components } from "react-markdown";
+import Markdown, { type Components, type ExtraProps } from "react-markdown";
 import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
+import Chart from "./chart";
+import { parseChartSpec } from "./chart-spec";
 
 // Plain HTML output, styled by theme.css. Raw HTML in a post is never
 // rendered (react-markdown escapes it).
@@ -46,6 +48,19 @@ function EmbeddedMedia({ src, caption }: { src: string; caption: string }) {
     );
 }
 
+// The text of a fenced code block marked "chart", or null for any other
+// block. The <pre> holds one <code class="language-chart"> with the text.
+function chartSource(node: ExtraProps["node"]) {
+    const code = node?.children[0];
+    if (code?.type !== "element" || code.tagName !== "code") return null;
+    const classes = code.properties.className;
+    if (!Array.isArray(classes) || !classes.includes("language-chart")) {
+        return null;
+    }
+    const text = code.children[0];
+    return text?.type === "text" ? text.value : null;
+}
+
 const components: Components = {
     // Links in posts open in a new tab.
     a: ({ href, children }) => (
@@ -53,6 +68,13 @@ const components: Components = {
             {children}
         </a>
     ),
+    // A fenced code block marked "chart" is drawn as a chart. If its JSON
+    // is invalid, it shows as a normal code block so the mistake is visible.
+    pre: ({ node, children }) => {
+        const source = chartSource(node);
+        const spec = source === null ? null : parseChartSpec(source);
+        return spec ? <Chart spec={spec} /> : <pre>{children}</pre>;
+    },
     img: ({ src, alt }) =>
         typeof src === "string" ? (
             <EmbeddedMedia src={src} caption={alt ?? ""} />

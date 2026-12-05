@@ -703,6 +703,32 @@
                     if (url === null) return text;
                     return `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${text}</a>`;
                 },
+                // The feed draws a "chart" block as a chart (chart.tsx).
+                // The preview only shows a placeholder with its title. Any
+                // other block, or invalid JSON, returns false so marked
+                // renders a normal code block.
+                code({ text, lang }) {
+                    if (lang !== "chart") return false;
+                    let spec;
+                    try {
+                        spec = JSON.parse(text);
+                    } catch {
+                        return false;
+                    }
+                    if (
+                        !Array.isArray(spec?.series) ||
+                        !Array.isArray(spec?.data)
+                    ) {
+                        return false;
+                    }
+                    const title = spec.title
+                        ? `: ${escapeHtml(spec.title)}`
+                        : "";
+                    const caption = spec.caption
+                        ? `<span class="caption">${escapeHtml(spec.caption)}</span>`
+                        : "";
+                    return `<div class="chart"><div class="chart-placeholder">Chart${title}</div>${caption}</div>`;
+                },
                 image({ href, text }) {
                     const caption = text
                         ? `<span class="caption">${escapeHtml(text)}</span>`

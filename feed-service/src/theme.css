@@ -226,3 +226,77 @@ button:disabled {
     opacity: 0.5;
     cursor: default;
 }
+
+/* ---- Charts in posts (app/components/chart.tsx) ---- */
+
+.chart {
+    margin: 1.5em 0;
+}
+
+.chart-title {
+    color: var(--heading);
+    font-weight: bold;
+}
+
+.chart-subtitle {
+    margin: 0.25em 0 0;
+    font-size: 14px;
+    color: var(--muted);
+}
+
+/* The legend is HTML above the plot, so it can never cover a bar label. */
+.chart-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    margin: 0.75em 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 14px;
+    color: var(--muted);
+}
+
+.chart-swatch {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 6px;
+    border-radius: 2px;
+}
+
+.chart-plot {
+    margin-top: 0.5em;
+}
+
+/* Recharts focuses the plot when it is clicked; no outline is needed. */
+.chart-plot svg:focus,
+.chart-plot .recharts-wrapper:focus {
+    outline: none;
+}
+
+/* Below the chart, the same as an embedded image's caption. */
+.chart .caption {
+    display: block;
+    margin-top: 0.4em;
+    font-size: 14px;
+    color: var(--muted);
+}
+
+/* Stands in for a chart in the compose page's preview. */
+.chart-placeholder {
+    padding: 2em 1em;
+    text-align: center;
+    color: var(--muted);
+    border: 1px dashed var(--border);
+    border-radius: 3px;
+}
+
+/* Read by screen readers, not shown. */
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
