@@ -1,8 +1,8 @@
 import Markdown, { type Components, type ExtraProps } from "react-markdown";
 import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
-import Chart from "./chart";
 import { parseChartSpec } from "./chart-spec";
+import Chart from "./lazy-chart";
 
 // Plain HTML output, styled by theme.css. Raw HTML in a post is never
 // rendered (react-markdown escapes it).
