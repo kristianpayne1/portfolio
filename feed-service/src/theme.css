@@ -209,11 +209,14 @@ textarea {
     border-radius: 3px;
 }
 
+/* A focused field gets a white border and ring, so it is easy to see
+   where typing will go, also when moving with the keyboard. */
 input[type="text"]:focus,
 input[type="password"]:focus,
 textarea:focus {
-    outline: none;
-    border-color: var(--link);
+    outline: 2px solid var(--heading);
+    outline-offset: 1px;
+    border-color: var(--heading);
 }
 
 textarea {
