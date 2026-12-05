@@ -17,6 +17,8 @@
     --text: #dddddd;
     --muted: #b0b4ba;
     --link: #9eb1ff;
+    --link-hover: #d0dbff;
+    --link-visited: #c2a8ff;
     --border: #3a3b40;
     --code-background: #000000;
     --danger: #ff9592;
@@ -52,7 +54,16 @@ a {
     text-decoration: none;
 }
 
+/* Links already visited turn violet. This rule sits before a:hover so
+   hovering a visited link still lightens it. */
+a:visited {
+    color: var(--link-visited);
+}
+
+/* Hovering a link lightens it and underlines it. The colour change is what
+   shows on links that are already underlined. */
 a:hover {
+    color: var(--link-hover);
     text-decoration: underline;
 }
 
