@@ -14,9 +14,8 @@
 // its child. Text after the first ": " is shown smaller, under the name.
 // The tree is drawn top down, like an org chart (see theme.css).
 //
-// Plain HTML and CSS. JavaScript (tree-view.tsx) adds the rest: it
-// shrinks a tree that is too wide to fit, and opens it full screen to drag
-// and zoom. Without JavaScript a tree too wide to fit scrolls sideways. The
+// Plain HTML and CSS. JavaScript (tree-view.tsx) shrinks a tree that is too
+// wide to fit. Without JavaScript a tree too wide to fit scrolls sideways. The
 // compose page's preview draws the same HTML (see compose.html): keep the
 // two in step.
 

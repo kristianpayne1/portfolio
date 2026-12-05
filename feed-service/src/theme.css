@@ -56,6 +56,13 @@ a:hover {
     text-decoration: underline;
 }
 
+/* Links inside a post's text are underlined, so they stand out from the
+   words around them by more than colour. */
+article p a,
+article li a {
+    text-decoration: underline;
+}
+
 time {
     font-family: monospace;
     font-size: 15px;
@@ -427,66 +434,6 @@ body:has(.chart-preview-page) {
     margin-top: 0.75em;
     font-size: 14px;
     color: var(--muted);
-}
-
-/* Click or tap a tree in a post to open it full screen. */
-.tree-open {
-    position: relative;
-}
-
-.tree-open .tree-scroll {
-    cursor: zoom-in;
-}
-
-/* The full screen view: drag to move, pinch or Ctrl + scroll to zoom. */
-.tree-viewer {
-    position: fixed;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    max-width: none;
-    max-height: none;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    color: var(--text);
-    /* Fades in as the tree zooms up out of the post (tree-view.tsx). */
-    background: transparent;
-    transition: background-color 250ms ease-out;
-}
-
-.tree-viewer[data-shown] {
-    background: var(--background);
-}
-
-.tree-viewer::backdrop {
-    background: transparent;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .tree-viewer {
-        transition: none;
-    }
-}
-
-.tree-viewer-stage {
-    position: absolute;
-    inset: 0;
-    overflow: hidden;
-    touch-action: none;
-    /* A click closes the view, like clicking the tree opened it. */
-    cursor: zoom-out;
-    /* Dragging moves the tree; it shouldn't select its text. */
-    -webkit-user-select: none;
-    user-select: none;
-}
-
-.tree-canvas {
-    position: absolute;
-    top: 0;
-    left: 0;
-    overflow: visible;
-    transform-origin: 0 0;
 }
 
 /* Read by screen readers, not shown. */
