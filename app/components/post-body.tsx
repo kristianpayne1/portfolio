@@ -1,6 +1,7 @@
 import Markdown, { type Components, type ExtraProps } from "react-markdown";
 import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
+import AutoplayVideo from "./autoplay-video";
 import { parseChartSpec } from "./chart-spec";
 import Chart from "./lazy-chart";
 import TreeDiagram, { parseTree } from "./tree-diagram";
@@ -16,18 +17,7 @@ function EmbeddedMedia({ src, caption }: { src: string; caption: string }) {
 
     let media;
     if (extension === "mp4" || extension === "mov" || extension === "webm") {
-        // "#t=0.001" makes iOS Safari show the first frame before playing.
-        // Without it the video is blank until tapped.
-        media = (
-            <video
-                src={`${src}#t=0.001`}
-                muted
-                loop
-                playsInline
-                controls
-                preload="metadata"
-            />
-        );
+        media = <AutoplayVideo src={src} />;
     } else if (
         extension === "m4a" ||
         extension === "mp3" ||

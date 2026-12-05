@@ -1,4 +1,5 @@
 import Link from "next/link";
+import AutoplayVideo from "./autoplay-video";
 import PostBody from "./post-body";
 
 // One post in the feed. Used for the first page (rendered on the server)
@@ -35,18 +36,7 @@ function EntryMedia({ entry }: { entry: Entry }) {
     if (!entry.media_url) return null;
 
     if (entry.type === "video") {
-        // "#t=0.001" makes iOS Safari show the first frame before playing.
-        // Without it the video is blank until tapped.
-        return (
-            <video
-                src={`${entry.media_url}#t=0.001`}
-                muted
-                loop
-                playsInline
-                controls
-                preload="metadata"
-            />
-        );
+        return <AutoplayVideo src={entry.media_url} />;
     }
     if (entry.type === "image") {
         return (
