@@ -1,5 +1,7 @@
-// Shared with the compose page on the upload server, so both look the same.
-import "../feed-service/src/theme.css";
+// Shared with the compose page on the upload server, so both look the same:
+// the Kodiak theme, then the parts that belong to this site only.
+import "../feed-service/src/kodiak.css";
+import "../feed-service/src/site.css";
 import type { Metadata } from "next";
 import {
     SITE_DESCRIPTION,

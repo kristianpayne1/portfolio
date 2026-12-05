@@ -12,7 +12,7 @@
 //
 // Each line is a box, and a line indented further than the one above it is
 // its child. Text after the first ": " is shown smaller, under the name.
-// The tree is drawn top down, like an org chart (see theme.css).
+// The tree is drawn top down, like an org chart (see site.css).
 //
 // Plain HTML and CSS. JavaScript (tree-view.tsx) shrinks a tree that is too
 // wide to fit. Without JavaScript a tree too wide to fit scrolls sideways. The
@@ -108,9 +108,7 @@ export default function TreeDiagram({ tree }: { tree: Tree }) {
                     ))}
                 </ul>
             </TreeView>
-            {tree.caption && (
-                <figcaption className="caption">{tree.caption}</figcaption>
-            )}
+            {tree.caption && <figcaption>{tree.caption}</figcaption>}
         </figure>
     );
 }

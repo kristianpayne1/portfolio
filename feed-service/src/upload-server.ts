@@ -1,7 +1,8 @@
 // The private upload server. Only reachable over Tailscale.
 //
 // GET    /                  the compose page (plain HTML, see compose.html)
-// GET    /theme.css         the stylesheet shared with the feed
+// GET    /kodiak.css        the theme, shared with the feed
+// GET    /site.css          the site's own styles, shared with the feed
 // GET    /marked.js         the Markdown library the compose page previews with
 // POST   /upload            create a post (multipart/form-data):
 //   file     optional  a video, photo or audio file
@@ -48,7 +49,15 @@ import { detectMediaType, outputExtension, processMedia } from "./media.ts";
 const composePage = fs
     .readFileSync(new URL("./compose.html", import.meta.url), "utf8")
     .replaceAll("__SITE_URL__", config.siteUrl);
-const theme = fs.readFileSync(new URL("./theme.css", import.meta.url), "utf8");
+// The stylesheets shared with the feed.
+const kodiak = fs.readFileSync(
+    new URL("./kodiak.css", import.meta.url),
+    "utf8"
+);
+const siteStyles = fs.readFileSync(
+    new URL("./site.css", import.meta.url),
+    "utf8"
+);
 // The browser build of marked, from node_modules.
 const markedScript = fs.readFileSync(
     new URL(import.meta.resolve("marked")),
@@ -79,8 +88,11 @@ export async function buildUploadServer() {
     app.get("/", async (_request, reply) => {
         return reply.type("text/html").send(composePage);
     });
-    app.get("/theme.css", async (_request, reply) => {
-        return reply.type("text/css").send(theme);
+    app.get("/kodiak.css", async (_request, reply) => {
+        return reply.type("text/css").send(kodiak);
+    });
+    app.get("/site.css", async (_request, reply) => {
+        return reply.type("text/css").send(siteStyles);
     });
     app.get("/marked.js", async (_request, reply) => {
         return reply.type("text/javascript").send(markedScript);

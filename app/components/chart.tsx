@@ -25,7 +25,7 @@ function colorOf(series: ChartSeries) {
     return COLORS[series.color ?? ""] ?? COLORS.grey;
 }
 
-// Matches --background, --text and --muted in theme.css. SVG presentation
+// Matches --background, --text and --muted in kodiak.css. SVG presentation
 // attributes can't use CSS variables.
 const BACKGROUND = "#111113";
 const TEXT = "#dddddd";
