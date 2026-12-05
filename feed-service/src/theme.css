@@ -126,10 +126,15 @@ article + article {
     border-top: 1px dashed var(--border);
 }
 
-/* The date at the top of a post links to the post's own page. It looks
-   like the plain date until hovered. */
+/* The date and title at the top of a post link to the post's own page.
+   They look like plain text until hovered, and hovering either one
+   underlines both. */
 a.permalink {
     color: inherit;
+}
+
+article:has(a.permalink:hover) a.permalink {
+    text-decoration: underline;
 }
 
 article h2 {

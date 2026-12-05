@@ -53,13 +53,19 @@ function EntryMedia({ entry }: { entry: Entry }) {
 export default function EntryArticle({ entry }: { entry: Entry }) {
     return (
         <article>
-            {/* The date links to the post's own page. */}
+            {/* The date and the title link to the post's own page. */}
             <Link href={`/p/${entry.id}`} className="permalink">
                 <time dateTime={entry.created_at}>
                     {formatDate(entry.created_at)}
                 </time>
             </Link>
-            {entry.title && <h2>{entry.title}</h2>}
+            {entry.title && (
+                <h2>
+                    <Link href={`/p/${entry.id}`} className="permalink">
+                        {entry.title}
+                    </Link>
+                </h2>
+            )}
             <EntryMedia entry={entry} />
             {entry.caption && <PostBody markdown={entry.caption} />}
         </article>
