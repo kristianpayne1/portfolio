@@ -54,9 +54,18 @@ a {
     text-decoration: none;
 }
 
-/* Links already visited turn violet. This rule sits before a:hover so
-   hovering a visited link still lightens it. */
-a:visited {
+/* Links to other sites turn violet once visited. Links within the site
+   (relative ones, or absolute ones to kristianpayne.dev) keep their colour.
+   :where() keeps this rule's specificity equal to a:hover, and it sits
+   before a:hover, so hovering a visited link still lightens it. */
+a:visited:where(
+        :not(
+            [href^="/"],
+            [href^="#"],
+            [href^="?"],
+            [href*="//kristianpayne.dev"]
+        )
+    ) {
     color: var(--link-visited);
 }
 
