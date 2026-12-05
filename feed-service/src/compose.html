@@ -8,9 +8,10 @@
         <!-- Same 💬 icon as the feed site, so they match on the Home Screen. -->
         <link rel="icon" href="__SITE_URL__/icon" type="image/png" />
         <link rel="apple-touch-icon" href="__SITE_URL__/apple-icon" />
-        <!-- The same stylesheet as the feed, so both pages look the same. -->
-        <link rel="stylesheet" href="/theme.css" />
-        <!-- Layout for this page only. Colours and fonts come from theme.css. -->
+        <!-- The same stylesheets as the feed, so both pages look the same. -->
+        <link rel="stylesheet" href="/kodiak.css" />
+        <link rel="stylesheet" href="/site.css" />
+        <!-- Layout for this page only. Colours and fonts come from kodiak.css. -->
         <style>
             form {
                 display: flex;
@@ -108,7 +109,7 @@
                 <label for="token">Upload token</label>
                 <input id="token" type="password" autocomplete="off" required />
                 <div class="row">
-                    <button type="submit" class="primary">Save</button>
+                    <button type="submit">Save</button>
                 </div>
                 <p class="muted">Saved in this browser only.</p>
             </form>
@@ -154,11 +155,7 @@
                         >
                             Preview
                         </button>
-                        <button
-                            type="submit"
-                            class="primary"
-                            title="Post (⌘ + Enter)"
-                        >
+                        <button type="submit" title="Post (⌘ + Enter)">
                             Post
                         </button>
                         <!-- Shown while an existing post is loaded into the
@@ -711,33 +708,85 @@
                     if (lang === "tree") return treeHtml(text);
                     return false;
                 },
+                // As on the feed, each image directly in a paragraph is
+                // lifted out of it into a <figure>, splitting the paragraph
+                // around it, since a <figure> is not allowed in a <p>. See
+                // liftMedia in app/components/post-body.tsx.
+                paragraph({ tokens }) {
+                    if (!tokens.some((token) => token.type === "image")) {
+                        return false;
+                    }
+                    let html = "";
+                    let run = [];
+                    const endRun = () => {
+                        const text = trimBreaks(run);
+                        if (text.length > 0) {
+                            html += `<p>${this.parser.parseInline(text)}</p>\n`;
+                        }
+                        run = [];
+                    };
+                    for (const token of tokens) {
+                        if (token.type === "image") {
+                            endRun();
+                            html += mediaFigure(token);
+                        } else {
+                            run.push(token);
+                        }
+                    }
+                    endRun();
+                    return html;
+                },
+                // An image anywhere else (inside a link, or in a short list
+                // item) stays where it is, without a caption.
                 image({ href, text }) {
-                    const caption = text
-                        ? `<span class="caption">${escapeHtml(text)}</span>`
-                        : "";
-                    // A file still uploading has no address yet.
-                    if (!href) {
-                        return `<span class="embed">${caption}</span>`;
-                    }
-                    const url = safeUrl(href);
-                    if (url === null) return escapeHtml(text);
-                    // Embedded files load through the token-protected API
-                    // (see loadPreviewMedia), so the address goes in data-src.
-                    const source = href.startsWith("media/")
-                        ? `data-src="${escapeHtml(href.slice(6))}"`
-                        : `src="${escapeHtml(url)}"`;
-                    const extension = href.split(".").pop().toLowerCase();
-                    let media;
-                    if (["mp4", "mov", "webm"].includes(extension)) {
-                        media = `<video ${source} muted loop playsinline controls preload="metadata"></video>`;
-                    } else if (["m4a", "mp3", "aac"].includes(extension)) {
-                        media = `<audio ${source} controls preload="metadata"></audio>`;
-                    } else {
-                        media = `<img ${source} alt="${escapeHtml(text)}" />`;
-                    }
-                    return `<span class="embed">${media}${caption}</span>`;
+                    return mediaHtml(href, text) ?? escapeHtml(text);
                 },
             };
+
+            // Line breaks and spaces at either end of the text beside an
+            // image, left over from the image being on its own line.
+            function trimBreaks(tokens) {
+                const blank = (token) =>
+                    token.type === "br" ||
+                    (token.type === "text" && token.text.trim() === "");
+                let start = 0;
+                let end = tokens.length;
+                while (start < end && blank(tokens[start])) start++;
+                while (end > start && blank(tokens[end - 1])) end--;
+                return tokens.slice(start, end);
+            }
+
+            function mediaFigure({ href, text }) {
+                const caption = text
+                    ? `<figcaption>${escapeHtml(text)}</figcaption>`
+                    : "";
+                // A file still uploading has no address yet.
+                if (!href) return `<figure>${caption}</figure>`;
+                const media = mediaHtml(href, text);
+                if (media === null) return `<p>${escapeHtml(text)}</p>`;
+                return `<figure>${media}${caption}</figure>`;
+            }
+
+            // A video, audio or image element for an embedded file, by its
+            // extension. Null for a file still uploading or an unsafe URL.
+            function mediaHtml(href, text) {
+                if (!href) return null;
+                const url = safeUrl(href);
+                if (url === null) return null;
+                // Embedded files load through the token-protected API
+                // (see loadPreviewMedia), so the address goes in data-src.
+                const source = href.startsWith("media/")
+                    ? `data-src="${escapeHtml(href.slice(6))}"`
+                    : `src="${escapeHtml(url)}"`;
+                const extension = href.split(".").pop().toLowerCase();
+                if (["mp4", "mov", "webm"].includes(extension)) {
+                    return `<video ${source} muted loop playsinline controls preload="metadata"></video>`;
+                }
+                if (["m4a", "mp3", "aac"].includes(extension)) {
+                    return `<audio ${source} controls preload="metadata"></audio>`;
+                }
+                return `<img ${source} alt="${escapeHtml(text)}" />`;
+            }
 
             // A chart is drawn by the site itself (its /chart-preview page)
             // in a frame, so the preview shows exactly what the feed will.
@@ -823,7 +872,7 @@
                     return `<li><span class="tree-node"><span class="tree-name">${escapeHtml(node.name)}</span>${detail}</span>${children}</li>`;
                 };
                 const figcaption = caption
-                    ? `<figcaption class="caption">${escapeHtml(caption)}</figcaption>`
+                    ? `<figcaption>${escapeHtml(caption)}</figcaption>`
                     : "";
                 return `<figure class="tree"><div class="tree-scroll"><ul>${roots.map((node) => item(node)).join("")}</ul></div>${figcaption}</figure>`;
             }

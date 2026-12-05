@@ -4,7 +4,7 @@ import LoadMore from "./components/load-more";
 import { getVisiblePosts } from "./posts";
 import { SITE_NAME, openGraphDefaults, twitterDefaults } from "./site-metadata";
 
-// The feed: plain HTML styled by feed-service/src/theme.css. The server
+// The feed: plain HTML styled by feed-service/src/kodiak.css. The server
 // renders the newest posts; LoadMore adds older ones while scrolling.
 
 const FIRST_PAGE_SIZE = 20;

@@ -1,0 +1,248 @@
+/*
+ * The parts of kristianpayne.dev's look that belong to this site only.
+ * Loaded after kodiak.css (the theme itself), by both pages:
+ *   - the feed (Next.js) imports both in app/layout.tsx
+ *   - the compose page is sent both by the upload server
+ */
+
+/* Links to kristianpayne.dev written out in full count as links within the
+   site, so they keep their colour once visited like relative links do.
+   a:hover is repeated after it so hovering one still lightens it. */
+a:visited:where([href*="//kristianpayne.dev"]) {
+    color: var(--link);
+}
+
+a:hover {
+    color: var(--link-hover);
+}
+
+.muted {
+    color: var(--muted);
+}
+
+/* Read by screen readers, not shown. */
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+/* ---- Posts ---- */
+
+/* The date and title at the top of a post link to the post's own page.
+   They look like plain text until hovered, and hovering either one
+   underlines both. */
+a.permalink {
+    color: inherit;
+}
+
+article:has(a.permalink:hover) a.permalink {
+    text-decoration: underline;
+}
+
+/* ---- Charts in posts (app/components/chart.tsx) ---- */
+
+.chart {
+    margin: 1.5em 0;
+}
+
+/* The title is the chart's figcaption, at the top, so it undoes the
+   small muted caption style from kodiak.css. */
+.chart-title {
+    margin: 0;
+    font-size: inherit;
+    color: var(--heading);
+    font-weight: bold;
+}
+
+.chart-subtitle {
+    margin: 0.25em 0 0;
+    font-size: 14px;
+    color: var(--muted);
+}
+
+/* The legend is HTML above the plot, so it can never cover a bar label. */
+.chart-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    margin: 0.75em 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 14px;
+    color: var(--muted);
+}
+
+.chart-swatch {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 6px;
+    border-radius: 2px;
+}
+
+.chart-plot {
+    margin-top: 0.5em;
+}
+
+/* Recharts focuses the plot when it is clicked; no outline is needed. */
+.chart-plot svg:focus,
+.chart-plot .recharts-wrapper:focus {
+    outline: none;
+}
+
+/* Below the chart, the same as an embedded image's figcaption. (The
+   chart's figcaption is its title.) */
+.chart .caption {
+    display: block;
+    margin-top: 0.4em;
+    font-size: 14px;
+    color: var(--muted);
+}
+
+/* A chart in the compose page's preview, drawn by the site's
+   /chart-preview page. Its height is set once the page has measured
+   itself. */
+.chart-frame {
+    display: block;
+    width: 100%;
+    height: 460px;
+    margin: 1.5em 0;
+    border: 0;
+}
+
+/* The /chart-preview page itself: just the chart, edge to edge. */
+body:has(.chart-preview-page) {
+    max-width: none;
+    padding: 0;
+}
+
+.chart-preview-page .chart {
+    margin: 0;
+}
+
+/* ---- Tree diagrams in posts (app/components/tree-diagram.tsx) ---- */
+
+/* Drawn top down: each level is a row, centred under its parent, joined
+   by lines. A tree wider than the column scrolls sideways. */
+
+.tree {
+    margin: 1.5em 0;
+    font-size: 15px;
+}
+
+.tree-scroll {
+    overflow-x: auto;
+}
+
+.tree ul {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    margin: 0;
+    padding: 20px 0 0;
+    list-style: none;
+}
+
+/* The whole tree is as wide as it needs to be and centred. When wider
+   than the column, it starts at the left edge so all of it can be
+   scrolled to. */
+.tree-scroll > ul {
+    width: max-content;
+    margin: 0 auto;
+    padding-top: 0;
+}
+
+.tree li {
+    position: relative;
+    padding: 20px 4px 0;
+    text-align: center;
+}
+
+/* The line across the top of a row of siblings: each box draws the half
+   on either side of it, and the line down to itself. */
+.tree li::before,
+.tree li::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    width: 50%;
+    height: 20px;
+    border-top: 1px solid var(--muted);
+}
+
+.tree li::before {
+    right: 50%;
+}
+
+.tree li::after {
+    left: 50%;
+    border-left: 1px solid var(--muted);
+}
+
+/* The ends of the row only draw inwards. */
+.tree li:first-child::before,
+.tree li:last-child::after {
+    border: 0;
+}
+
+.tree li:last-child::before {
+    border-right: 1px solid var(--muted);
+    border-radius: 0 4px 0 0;
+}
+
+.tree li:first-child::after {
+    border-radius: 4px 0 0 0;
+}
+
+/* An only child has no row to join, just the line from its parent. */
+.tree li:only-child {
+    padding-top: 0;
+}
+
+.tree li:only-child::before,
+.tree li:only-child::after,
+.tree-scroll > ul > li::before,
+.tree-scroll > ul > li::after {
+    display: none;
+}
+
+.tree-scroll > ul > li {
+    padding-top: 0;
+}
+
+/* The line down from a parent to its row of children. */
+.tree ul ul::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 50%;
+    height: 20px;
+    border-left: 1px solid var(--muted);
+}
+
+.tree-node {
+    display: inline-block;
+    max-width: 16em;
+    padding: 6px 8px;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+}
+
+.tree-name {
+    display: block;
+    color: var(--heading);
+}
+
+.tree-detail {
+    display: block;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.tree figcaption {
+    margin-top: 0.75em;
+}
