@@ -282,13 +282,211 @@ button:disabled {
     color: var(--muted);
 }
 
-/* Stands in for a chart in the compose page's preview. */
-.chart-placeholder {
-    padding: 2em 1em;
+/* A chart in the compose page's preview, drawn by the site's
+   /chart-preview page. Its height is set once the page has measured
+   itself. */
+.chart-frame {
+    display: block;
+    width: 100%;
+    height: 460px;
+    margin: 1.5em 0;
+    border: 0;
+}
+
+/* The /chart-preview page itself: just the chart, edge to edge. */
+body:has(.chart-preview-page) {
+    max-width: none;
+    padding: 0;
+}
+
+.chart-preview-page .chart {
+    margin: 0;
+}
+
+/* ---- Tree diagrams in posts (app/components/tree-diagram.tsx) ---- */
+
+/* Drawn top down: each level is a row, centred under its parent, joined
+   by lines. A tree wider than the column scrolls sideways. */
+
+.tree {
+    margin: 1.5em 0;
+    font-size: 15px;
+}
+
+.tree-scroll {
+    overflow-x: auto;
+}
+
+.tree ul {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    margin: 0;
+    padding: 20px 0 0;
+    list-style: none;
+}
+
+/* The whole tree is as wide as it needs to be and centred. When wider
+   than the column, it starts at the left edge so all of it can be
+   scrolled to. */
+.tree-scroll > ul {
+    width: max-content;
+    margin: 0 auto;
+    padding-top: 0;
+}
+
+.tree li {
+    position: relative;
+    padding: 20px 4px 0;
     text-align: center;
-    color: var(--muted);
-    border: 1px dashed var(--border);
+}
+
+/* The line across the top of a row of siblings: each box draws the half
+   on either side of it, and the line down to itself. */
+.tree li::before,
+.tree li::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    width: 50%;
+    height: 20px;
+    border-top: 1px solid var(--muted);
+}
+
+.tree li::before {
+    right: 50%;
+}
+
+.tree li::after {
+    left: 50%;
+    border-left: 1px solid var(--muted);
+}
+
+/* The ends of the row only draw inwards. */
+.tree li:first-child::before,
+.tree li:last-child::after {
+    border: 0;
+}
+
+.tree li:last-child::before {
+    border-right: 1px solid var(--muted);
+    border-radius: 0 4px 0 0;
+}
+
+.tree li:first-child::after {
+    border-radius: 4px 0 0 0;
+}
+
+/* An only child has no row to join, just the line from its parent. */
+.tree li:only-child {
+    padding-top: 0;
+}
+
+.tree li:only-child::before,
+.tree li:only-child::after,
+.tree-scroll > ul > li::before,
+.tree-scroll > ul > li::after {
+    display: none;
+}
+
+.tree-scroll > ul > li {
+    padding-top: 0;
+}
+
+/* The line down from a parent to its row of children. */
+.tree ul ul::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 50%;
+    height: 20px;
+    border-left: 1px solid var(--muted);
+}
+
+.tree-node {
+    display: inline-block;
+    max-width: 16em;
+    padding: 6px 8px;
+    border: 1px solid var(--border);
     border-radius: 3px;
+}
+
+.tree-name {
+    display: block;
+    color: var(--heading);
+}
+
+.tree-detail {
+    display: block;
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.tree .caption {
+    display: block;
+    margin-top: 0.75em;
+    font-size: 14px;
+    color: var(--muted);
+}
+
+/* Click or tap a tree in a post to open it full screen. */
+.tree-open {
+    position: relative;
+}
+
+.tree-open .tree-scroll {
+    cursor: zoom-in;
+}
+
+/* The full screen view: drag to move, pinch or Ctrl + scroll to zoom. */
+.tree-viewer {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    color: var(--text);
+    /* Fades in as the tree zooms up out of the post (tree-view.tsx). */
+    background: transparent;
+    transition: background-color 250ms ease-out;
+}
+
+.tree-viewer[data-shown] {
+    background: var(--background);
+}
+
+.tree-viewer::backdrop {
+    background: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .tree-viewer {
+        transition: none;
+    }
+}
+
+.tree-viewer-stage {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    touch-action: none;
+    /* A click closes the view, like clicking the tree opened it. */
+    cursor: zoom-out;
+    /* Dragging moves the tree; it shouldn't select its text. */
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.tree-canvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    overflow: visible;
+    transform-origin: 0 0;
 }
 
 /* Read by screen readers, not shown. */

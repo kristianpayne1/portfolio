@@ -3,6 +3,7 @@ import remarkBreaks from "remark-breaks";
 import remarkGfm from "remark-gfm";
 import { parseChartSpec } from "./chart-spec";
 import Chart from "./lazy-chart";
+import TreeDiagram, { parseTree } from "./tree-diagram";
 
 // Plain HTML output, styled by theme.css. Raw HTML in a post is never
 // rendered (react-markdown escapes it).
@@ -48,17 +49,21 @@ function EmbeddedMedia({ src, caption }: { src: string; caption: string }) {
     );
 }
 
-// The text of a fenced code block marked "chart", or null for any other
-// block. The <pre> holds one <code class="language-chart"> with the text.
-function chartSource(node: ExtraProps["node"]) {
+// The language and text of a fenced code block, such as "chart". The <pre>
+// holds one <code class="language-chart"> with the text.
+function codeBlock(node: ExtraProps["node"]) {
     const code = node?.children[0];
     if (code?.type !== "element" || code.tagName !== "code") return null;
     const classes = code.properties.className;
-    if (!Array.isArray(classes) || !classes.includes("language-chart")) {
-        return null;
-    }
+    const language = Array.isArray(classes)
+        ? classes
+              .map(String)
+              .find((name) => name.startsWith("language-"))
+              ?.slice("language-".length)
+        : undefined;
     const text = code.children[0];
-    return text?.type === "text" ? text.value : null;
+    if (!language || text?.type !== "text") return null;
+    return { language, text: text.value };
 }
 
 const components: Components = {
@@ -68,12 +73,20 @@ const components: Components = {
             {children}
         </a>
     ),
-    // A fenced code block marked "chart" is drawn as a chart. If its JSON
-    // is invalid, it shows as a normal code block so the mistake is visible.
+    // Fenced code blocks marked "chart" or "tree" are drawn as a chart or
+    // a tree diagram. If one can't be read, it shows as a normal code block
+    // so the mistake is visible.
     pre: ({ node, children }) => {
-        const source = chartSource(node);
-        const spec = source === null ? null : parseChartSpec(source);
-        return spec ? <Chart spec={spec} /> : <pre>{children}</pre>;
+        const block = codeBlock(node);
+        if (block?.language === "chart") {
+            const spec = parseChartSpec(block.text);
+            if (spec) return <Chart spec={spec} />;
+        }
+        if (block?.language === "tree") {
+            const tree = parseTree(block.text);
+            if (tree) return <TreeDiagram tree={tree} />;
+        }
+        return <pre>{children}</pre>;
     },
     img: ({ src, alt }) =>
         typeof src === "string" ? (

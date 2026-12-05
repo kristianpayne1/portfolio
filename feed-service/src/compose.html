@@ -703,31 +703,13 @@
                     if (url === null) return text;
                     return `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${text}</a>`;
                 },
-                // The feed draws a "chart" block as a chart (chart.tsx).
-                // The preview only shows a placeholder with its title. Any
-                // other block, or invalid JSON, returns false so marked
-                // renders a normal code block.
+                // "chart" and "tree" blocks are drawn as on the feed. Any
+                // other block, or one that can't be read, returns false so
+                // marked renders a normal code block.
                 code({ text, lang }) {
-                    if (lang !== "chart") return false;
-                    let spec;
-                    try {
-                        spec = JSON.parse(text);
-                    } catch {
-                        return false;
-                    }
-                    if (
-                        !Array.isArray(spec?.series) ||
-                        !Array.isArray(spec?.data)
-                    ) {
-                        return false;
-                    }
-                    const title = spec.title
-                        ? `: ${escapeHtml(spec.title)}`
-                        : "";
-                    const caption = spec.caption
-                        ? `<span class="caption">${escapeHtml(spec.caption)}</span>`
-                        : "";
-                    return `<div class="chart"><div class="chart-placeholder">Chart${title}</div>${caption}</div>`;
+                    if (lang === "chart") return chartFrame(text);
+                    if (lang === "tree") return treeHtml(text);
+                    return false;
                 },
                 image({ href, text }) {
                     const caption = text
@@ -756,6 +738,109 @@
                     return `<span class="embed">${media}${caption}</span>`;
                 },
             };
+
+            // A chart is drawn by the site itself (its /chart-preview page)
+            // in a frame, so the preview shows exactly what the feed will.
+            // The JSON goes after the "#", which is never sent to a server.
+            function chartFrame(text) {
+                let spec;
+                try {
+                    spec = JSON.parse(text);
+                } catch {
+                    return false;
+                }
+                if (
+                    !Array.isArray(spec?.series) ||
+                    !Array.isArray(spec?.data)
+                ) {
+                    return false;
+                }
+                const src = `__SITE_URL__/chart-preview#${encodeURIComponent(text)}`;
+                const title = escapeHtml(spec.title ?? "Chart");
+                return `<iframe class="chart-frame" src="${src}" title="${title}"></iframe>`;
+            }
+
+            // The page in the frame says how tall it is, so the frame fits
+            // the chart without scrolling.
+            const siteOrigin = new URL("__SITE_URL__").origin;
+            window.addEventListener("message", (event) => {
+                if (event.origin !== siteOrigin) return;
+                if (event.data?.type !== "chart-preview-height") return;
+                for (const frame of document.querySelectorAll(".chart-frame")) {
+                    if (frame.contentWindow === event.source) {
+                        frame.style.height = `${event.data.height}px`;
+                    }
+                }
+            });
+
+            // The same HTML as app/components/tree-diagram.tsx draws: keep
+            // the two in step. Indented lines are children of the line above;
+            // text after a blank line is the caption.
+            function treeHtml(text) {
+                const lines = text.replace(/\t/g, "    ").split("\n");
+                while (lines.length > 0 && lines[0].trim() === "")
+                    lines.shift();
+                const blank = lines.findIndex((line) => line.trim() === "");
+                const treeLines = blank === -1 ? lines : lines.slice(0, blank);
+                const caption =
+                    blank === -1
+                        ? ""
+                        : lines
+                              .slice(blank + 1)
+                              .map((line) => line.trim())
+                              .filter(Boolean)
+                              .join(" ");
+
+                const roots = [];
+                const open = [];
+                for (const line of treeLines) {
+                    const indent = line.length - line.trimStart().length;
+                    const lineText = line.trim();
+                    const split = lineText.indexOf(": ");
+                    const node =
+                        split === -1
+                            ? { name: lineText, children: [] }
+                            : {
+                                  name: lineText.slice(0, split).trim(),
+                                  detail: lineText.slice(split + 2).trim(),
+                                  children: [],
+                              };
+                    while (open.length > 0 && open.at(-1).indent >= indent) {
+                        open.pop();
+                    }
+                    (open.at(-1)?.node.children ?? roots).push(node);
+                    open.push({ indent, node });
+                }
+                if (roots.length === 0) return false;
+
+                const item = (node) => {
+                    const detail = node.detail
+                        ? `<span class="tree-detail">${escapeHtml(node.detail)}</span>`
+                        : "";
+                    const children = node.children.length
+                        ? `<ul>${node.children.map((child) => item(child)).join("")}</ul>`
+                        : "";
+                    return `<li><span class="tree-node"><span class="tree-name">${escapeHtml(node.name)}</span>${detail}</span>${children}</li>`;
+                };
+                const figcaption = caption
+                    ? `<figcaption class="caption">${escapeHtml(caption)}</figcaption>`
+                    : "";
+                return `<figure class="tree"><div class="tree-scroll"><ul>${roots.map((node) => item(node)).join("")}</ul></div>${figcaption}</figure>`;
+            }
+
+            // Shrinks a tree that is wider than the column so it fits, down
+            // to half size, as tree-view.tsx does on the feed.
+            function fitTrees() {
+                for (const box of preview.querySelectorAll(".tree-scroll")) {
+                    const tree = box.firstElementChild;
+                    tree.style.zoom = "1";
+                    const scale = box.clientWidth / tree.offsetWidth;
+                    tree.style.zoom = String(Math.max(0.5, Math.min(1, scale)));
+                }
+            }
+            window.addEventListener("resize", () => {
+                if (previewing) fitTrees();
+            });
 
             // Fetched once per file with the token, then kept for later
             // previews of the same post.
@@ -856,6 +941,7 @@
                 }
 
                 preview.replaceChildren(...parts);
+                fitTrees();
 
                 for (const element of preview.querySelectorAll("[data-src]")) {
                     loadPreviewMedia(element.dataset.src)

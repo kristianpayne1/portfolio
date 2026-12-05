@@ -10,14 +10,16 @@ import {
     YAxis,
 } from "recharts";
 import type { ChartRow, ChartSeries, ChartSpec } from "./chart-spec";
+import { userHasScrolled } from "./user-scrolled";
 
 // Draws a chart spec (see chart-spec.ts) as a bar chart.
 
-// Chosen for the dark background: blue stands out, the greys step back.
+// Greys only, so charts sit quietly in the page like the rest of the
+// site. Bright stands out most; dark is still clear of the background.
 const COLORS: Record<string, string> = {
-    blue: "#7b93ff",
-    grey: "#6c6f78",
-    light: "#a8acb5",
+    bright: "#babdc4",
+    grey: "#8a8d94",
+    dark: "#5b5e65",
 };
 function colorOf(series: ChartSeries) {
     return COLORS[series.color ?? ""] ?? COLORS.grey;
@@ -107,20 +109,25 @@ export default function Chart({ spec }: { spec: ChartSpec }) {
         return () => observer.disconnect();
     }, []);
 
-    // The bars grow in when the chart first scrolls into view, so the
-    // animation isn't over before anyone sees it. Not for people who have
-    // asked their device for less motion.
+    // The bars grow in when the chart is scrolled to, so the animation
+    // isn't over before anyone sees it. A chart on screen before the person
+    // has scrolled (on load, or where a reload puts them back) just shows,
+    // and so does every chart for people who have asked for less motion.
     const [seen, setSeen] = useState(false);
     const [animate, setAnimate] = useState(false);
     useEffect(() => {
         const element = container.current;
         if (!element) return;
-        setAnimate(
-            !window.matchMedia("(prefers-reduced-motion: reduce)").matches
-        );
+        const lessMotion = window.matchMedia(
+            "(prefers-reduced-motion: reduce)"
+        ).matches;
         const observer = new IntersectionObserver(
             ([entry]) => {
                 if (!entry.isIntersecting) return;
+                const scrolledTo = userHasScrolled();
+                // Wait until enough of it is showing to see the bars grow.
+                if (scrolledTo && entry.intersectionRatio < 0.1) return;
+                setAnimate(scrolledTo && !lessMotion);
                 setSeen(true);
                 observer.disconnect();
             },
@@ -374,33 +381,35 @@ export default function Chart({ spec }: { spec: ChartSpec }) {
                 )}
             </div>
             {/* The same numbers as a table, for screen readers. */}
-            <table className="visually-hidden">
-                <thead>
-                    <tr>
-                        <th></th>
-                        {spec.series.map((series) => (
-                            <th key={series.key}>
-                                {series.name ?? stackLabel(stackOf(series))}
-                            </th>
-                        ))}
-                    </tr>
-                </thead>
-                <tbody>
-                    {spec.data.map((row) => (
-                        <tr key={row.label}>
-                            <th>{row.label}</th>
+            <div className="visually-hidden">
+                <table>
+                    <thead>
+                        <tr>
+                            <th></th>
                             {spec.series.map((series) => (
-                                <td key={series.key}>
-                                    {formatValue(
-                                        numberOf(row[series.key]),
-                                        spec.format
-                                    )}
-                                </td>
+                                <th key={series.key}>
+                                    {series.name ?? stackLabel(stackOf(series))}
+                                </th>
                             ))}
                         </tr>
-                    ))}
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody>
+                        {spec.data.map((row) => (
+                            <tr key={row.label}>
+                                <th>{row.label}</th>
+                                {spec.series.map((series) => (
+                                    <td key={series.key}>
+                                        {formatValue(
+                                            numberOf(row[series.key]),
+                                            spec.format
+                                        )}
+                                    </td>
+                                ))}
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
             {spec.caption && <span className="caption">{spec.caption}</span>}
         </figure>
     );

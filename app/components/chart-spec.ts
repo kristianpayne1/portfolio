@@ -13,7 +13,7 @@
 //       // One coloured part of a bar. Series that share a "stack" are
 //       // stacked into one bar (the stack defaults to the series' key).
 //       // Series without a "name" are left out of the legend.
-//       { "key": "planner", "name": "Planner", "stack": "tree", "color": "blue" }
+//       { "key": "planner", "name": "Planner", "stack": "tree", "color": "bright" }
 //     ],
 //     "stacks": {
 //       // How each bar is labelled. "short" is used on narrow screens.
@@ -27,7 +27,7 @@
 //     ]
 //   }
 //
-// Colours: "blue", "grey" or "light".
+// Colours: "bright", "grey" or "dark".
 
 export type ChartSeries = {
     key: string;
