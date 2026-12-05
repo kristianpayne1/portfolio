@@ -137,6 +137,13 @@ article:has(a.permalink:hover) a.permalink {
     text-decoration: underline;
 }
 
+/* The post title is an h1, the largest heading in a post. Headings in the
+   post text (## and below) are smaller. */
+article h1 {
+    font-size: 1.5em;
+    margin: 0.25em 0 0.5em;
+}
+
 article h2 {
     font-size: 1.2em;
     margin: 0.25em 0 0.5em;

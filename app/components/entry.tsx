@@ -60,11 +60,11 @@ export default function EntryArticle({ entry }: { entry: Entry }) {
                 </time>
             </Link>
             {entry.title && (
-                <h2>
+                <h1>
                     <Link href={`/p/${entry.id}`} className="permalink">
                         {entry.title}
                     </Link>
-                </h2>
+                </h1>
             )}
             <EntryMedia entry={entry} />
             {entry.caption && <PostBody markdown={entry.caption} />}

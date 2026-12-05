@@ -59,7 +59,7 @@
                 flex: none;
                 white-space: nowrap;
             }
-            /* Same size as post titles on the feed. */
+            /* Same size as ## headings in posts. */
             h2 {
                 font-size: 1.2em;
                 margin: 2em 0 0;
@@ -898,7 +898,7 @@
 
                 const title = titleInput.value.trim();
                 if (title) {
-                    const heading = document.createElement("h2");
+                    const heading = document.createElement("h1");
                     heading.textContent = title;
                     parts.push(heading);
                 }
